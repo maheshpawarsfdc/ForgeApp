@@ -1,0 +1,46 @@
+modules:
+  jira:issueAction:
+    - key: jira-sf-agent-issue-action
+      resource: main
+      resolver:
+        function: resolver
+      render: native
+      title: Send to Agentforce
+
+  jira:globalPage:
+    - key: jira-sf-agent-settings
+      resource: settings
+      resolver:
+        function: resolver
+      render: native
+      title: Agentforce Settings
+      route: agentforce-settings
+
+  function:
+    - key: resolver
+      handler: resolvers/index.handler
+
+resources:
+  - key: main
+    path: src/frontend/index.jsx
+  - key: settings
+    path: src/frontend/settings.jsx
+
+app:
+  runtime:
+    name: nodejs24.x
+    memoryMB: 256
+    architecture: arm64
+  id: ari:cloud:ecosystem::app/59546cb3-5607-4bcc-8103-ae4a4831d1a4
+
+permissions:
+  external:
+    fetch:
+      backend:
+        - address: https://*.salesforce.com
+        - address: https://login.salesforce.com
+        - address: https://test.salesforce.com
+  scopes:
+    - storage:app
+    - read:jira-work
+    - write:jira-work
