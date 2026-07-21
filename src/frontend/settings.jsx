@@ -55,7 +55,7 @@ const Settings = () => {
 
   return (
     <>
-      <Text>Agentforce — Salesforce Configuration</Text>
+      <Text>ForgeForce — Salesforce Configuration</Text>
 
       {configured && (
         connStatus === 'disconnected'

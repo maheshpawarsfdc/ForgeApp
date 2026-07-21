@@ -14,14 +14,15 @@ const App = () => {
         const key      = context.extension.issue.key;
         setIssueKey(key);
         
-        const result   = await invoke('executeTask', { issueKey: key });
+        const sentAt = Date.now();
+        const result = await invoke('executeTask', { issueKey: key });
 
         if (result.status === 'success') {
           setStatus('processing');
-          setMessage(result.message || 'Task sent to Agentforce. Waiting for result...');
-          
+          setMessage(result.message || 'Task sent to Salesforce. Waiting for result...');
+
           // Start polling for status updates
-          startPolling(key);
+          startPolling(key, sentAt);
         } else if (result.error?.includes('not configured')) {
           setStatus('not_configured');
           setMessage(result.error);
@@ -37,12 +38,11 @@ const App = () => {
     execute();
   }, []);
 
-  const startPolling = (key) => {
+  const startPolling = (key, sentAt) => {
     // Record the time we sent the ticket to Salesforce.
     // We only show a status result if its timestamp is AFTER
     // this send time — this prevents showing a stale result
     // from a previous deploy of the same ticket.
-    const sentAt = Date.now();
     let stopped = false;
 
     const pollInterval = setInterval(async () => {
@@ -54,7 +54,7 @@ const App = () => {
         if (statusUpdate.status === 'pending') return;
 
         // Result exists but it is from a previous deploy — keep polling
-        if (statusUpdate.timestamp && statusUpdate.timestamp < sentAt) {
+        if (statusUpdate.timestamp && statusUpdate.timestamp < (sentAt - 2000)) {
           console.log('Stale result detected, ignoring. Result ts:', statusUpdate.timestamp, 'Sent at:', sentAt);
           return;
         }
@@ -63,10 +63,15 @@ const App = () => {
         stopped = true;
         clearInterval(pollInterval);
 
-        if (statusUpdate.status === 'success') {
+        const finalOutcome = statusUpdate.outcome || statusUpdate.status;
+
+        if (finalOutcome === 'success') {
           setStatus('success');
           setMessage(statusUpdate.message || '✅ Successfully deployed!');
-        } else if (statusUpdate.status === 'error') {
+        } else if (finalOutcome === 'skipped') {
+          setStatus('skipped');
+          setMessage(statusUpdate.message || 'ℹ️ Deployment skipped: metadata already exists.');
+        } else if (finalOutcome === 'error') {
           setStatus('error');
           setMessage(statusUpdate.message || '❌ Deployment failed');
         }
@@ -87,11 +92,12 @@ const App = () => {
     }, 5 * 60 * 1000);
   };
 
-  if (status === 'sending')        return <Text>⏳ Sending to Agentforce...</Text>;
+  if (status === 'sending')        return <Text>⏳ Sending to Salesforce...</Text>;
   if (status === 'processing')     return <Text>⏳ {message}</Text>;
-  if (status === 'not_configured') return <Text>⚠️ {message} — Go to Apps → Agentforce Settings</Text>;
+  if (status === 'not_configured') return <Text>⚠️ {message} — Go to Apps → ForgeForce Settings</Text>;
   if (status === 'error')          return <Text>❌ {message}</Text>;
   if (status === 'timeout')        return <Text>⏱️ {message}</Text>;
+  if (status === 'skipped') return <Text>ℹ️ {message}</Text>;
   return                                  <Text>✅ {message}</Text>;
 };
 

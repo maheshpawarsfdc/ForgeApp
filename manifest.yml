@@ -13,12 +13,20 @@ modules:
       resolver:
         function: resolver
       render: native
-      title: Agentforce Settings
-      route: agentforce-settings
+      title: ForgeForce Settings
+      route: forgeforce-settings
 
   function:
     - key: resolver
       handler: resolvers/index.handler
+    - key: dispatch-consumer-fn
+      handler: resolvers/consumer.handler
+      timeoutSeconds: 300
+
+  consumer:
+    - key: sf-dispatch-consumer
+      queue: sf-dispatch-queue
+      function: dispatch-consumer-fn
 
 resources:
   - key: main
